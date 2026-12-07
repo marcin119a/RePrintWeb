@@ -1,5 +1,5 @@
 from utils.figpanel import create_heatmap_with_custom_sim, MIN_FIGURE_SIZE, GNBU_9, ORRD_9
-from utils.utils import FILES, DEFAULT_SIGNATURES, linkage_methods, DEFAULT_LINKAGE_METHOD, reprint, calculate_rmse, calculate_cosine, calculate_js_divergence
+from utils.utils import DEFAULT_SIGNATURES, linkage_methods, DEFAULT_LINKAGE_METHOD, reprint, calculate_rmse, calculate_cosine, calculate_js_divergence
 from utils.utils import (example_set_options, DEFAULT_EXAMPLE_SET, EXAMPLE_SIGNATURE_SETS,
                          LEGIBLE_SIGNATURE_LIMIT, PAPER_GOLD_STANDARD_GROUPS, PAPER_FIGURE_PRESET)
 from main import app
@@ -7,17 +7,12 @@ from dash import dcc, html, Input, Output, State, ctx
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from pages.nav import navbar, license_footer
+from pages.reference_picker import (reference_picker, SIGNATURE_NAMES as data,
+                                    PICKER_VISIBLE, PICKER_HIDDEN)
 import pandas as pd
 import plotly.graph_objects as go
+import os
 
-
-
-
-data = {}
-for file in FILES:
-    data[file] = pd.read_csv(f'data/signatures/{file}', sep='\t').columns[1:].to_list()
-
-dropdown_options = [{'label': file, 'value': file} for file in FILES]
 
 # Example datasets offered by the loader below. Each entry carries its own
 # signature count and description so the picker can show what you are about to
@@ -92,7 +87,7 @@ page1_layout = html.Div([
                                                     html.H6("1. Workflow Steps", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                                     html.Ol(
                                                         [
-                                                            html.Li("Select a reference signature file from the first dropdown (e.g., COSMIC).", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Choose Human Cancer, Experimental or Mouse Signatures, then pick a release version.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Or load a published dataset with the dataset picker, or upload your own query signatures using the drag-and-drop box — upload multiple files at once to merge them (aligned by mutation Type) before clustering.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Adjust advanced options (distance metric, clustering, epsilon), if needed.", style={"marginBottom": "0.75rem"}),
                                                             html.Li([
@@ -189,9 +184,8 @@ page1_layout = html.Div([
                                         gap=0,
                                     ),
                                 ],
-                                justify="space-between",
-                                grow=True,
                                 gap="md",
+                                wrap="nowrap",
                             ),
                         ],
                         p="md",
@@ -199,25 +193,8 @@ page1_layout = html.Div([
                         style={"backgroundColor": "#F0F5FB", "border": f"1px solid {COLORS['border']}"},
                     ),
                     
-                    html.Div(style={"marginTop": "1.5rem"}),
-                    
-                    # Reference File Selection
-                    dmc.Stack(
-                        children=[
-                            dmc.Group(
-                                children=[
-                                    dmc.Text("Change Reference File", size="sm", fw=600),
-                                ],
-                                justify="space-between",
-                            ),
-                            dcc.Dropdown(
-                                id='dropdown-1',
-                                options=dropdown_options,
-                                value=DEFAULT_SIGNATURES,
-                            ),
-                        ],
-                        gap="xs",
-                    ),
+                    # Reference File Selection (hidden while uploaded data is active)
+                    reference_picker('1'),
                     
                     html.Div(style={"marginTop": "2rem"}),
                     
@@ -383,7 +360,7 @@ page1_layout = html.Div([
                         style={"marginTop": "1rem", "display": "none"},
                     ),
                     dmc.Text(
-                        "Switches back to the bundled reference file dropdown (e.g. COSMIC).",
+                        "Switches back to the bundled signatures.",
                         size="xs",
                         c="dimmed",
                         id="clear-upload-hint",
@@ -986,7 +963,7 @@ def update_output(init_load, reload_signal, n_clicks, hide_heatmap, selected_fil
 @app.callback(
     [Output('signatures-dropdown-1', 'options'),
      Output('signatures-dropdown-1', 'value'),
-     Output('dropdown-1', 'style'),
+     Output('reference-picker-1', 'style'),
      Output('info_uploader', 'children'),
      Output('clear-upload-btn', 'style'),
      Output('clear-upload-hint', 'style'),
@@ -1003,14 +980,14 @@ def set_options(selected_category, contents):
         return (
             [{'label': signature, 'value': signature} for signature in signatures],
             signatures,
-            {'display': 'None'},
+            PICKER_HIDDEN,
             '',
             {"marginTop": "1rem", "display": "inline-block"},
             {"marginTop": "0.25rem", "display": "block"})
 
     return ([{'label': f"{i}", 'value': i} for i in data[selected_category]],
             [i for i in data[selected_category]],
-            {'display': 'block'},
+            PICKER_VISIBLE,
             'Not Uploaded',
             {"marginTop": "1rem", "display": "none"},
             {"marginTop": "0.25rem", "display": "none"})
@@ -1046,7 +1023,7 @@ def download_dataframe(n_clicks, selected_signatures, selected_file, epsilon, co
         df_reprint.columns = [f"reprint_{col}" for col in df_reprint.columns]
 
         # Use the reference signatures file name (without extension) as prefix
-        base_name = selected_file or "reprints"
+        base_name = os.path.basename(selected_file or "reprints")
         if isinstance(base_name, str) and '.' in base_name:
             base_name = base_name.rsplit('.', 1)[0]
         filename = f"{base_name}_reprints.csv"

@@ -5,18 +5,15 @@ from dash import Input, Output, State, ctx
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from pages.nav import navbar
+from pages.reference_picker import (reference_picker, SIGNATURE_NAMES as data,
+                                    PICKER_VISIBLE, PICKER_HIDDEN)
+import os
 import pandas as pd
-from utils.utils import FILES, DEFAULT_SIGNATURES, reprint, parse_signatures
+from utils.utils import DEFAULT_SIGNATURES, reprint, parse_signatures
 import dash
 import plotly.graph_objects as go
 
 
-data = {}
-
-for file in FILES:
-    data[file] = pd.read_csv(f'data/signatures/{file}', sep='\t').columns[1:].to_list()
-
-dropdown_options = [{'label': file, 'value': file} for file in FILES]
 
 # ============================================================================
 # STYLING CONFIGURATION
@@ -82,7 +79,7 @@ page2_layout = html.Div([
                                                     html.H6("1. Workflow Steps", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                                     html.Ol(
                                                         [
-                                                            html.Li("Choose a reference signature file from the first dropdown (e.g., COSMIC).", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Choose Human Cancer, Experimental or Mouse Signatures, then pick a release version.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Optionally upload your own mutational signatures (.txt format).", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Select the signatures to visualize from the second dropdown.", style={"marginBottom": "0.75rem"}),
                                                             html.Li([
@@ -175,9 +172,8 @@ page2_layout = html.Div([
                                         gap=0,
                                     ),
                                 ],
-                                justify="space-between",
-                                grow=True,
                                 gap="md",
+                                wrap="nowrap",
                             ),
                         ],
                         p="md",
@@ -185,25 +181,8 @@ page2_layout = html.Div([
                         style={"backgroundColor": "#F0F5FB", "border": f"1px solid {COLORS['border']}"},
                     ),
                     
-                    html.Div(style={"marginTop": "1.5rem"}),
-                    
-                    # Reference File Selection
-                    dmc.Stack(
-                        children=[
-                            dmc.Group(
-                                children=[
-                                    dmc.Text("Change Reference File", size="sm", fw=600),
-                                ],
-                                justify="space-between",
-                            ),
-                            dcc.Dropdown(
-                                id='dropdown-2',
-                                options=dropdown_options,
-                                value=DEFAULT_SIGNATURES,
-                            ),
-                        ],
-                        gap="xs",
-                    ),
+                    # Reference File Selection (hidden while uploaded data is active)
+                    reference_picker('2'),
                     
                     html.Div(style={"marginTop": "2rem"}),
                     
@@ -483,7 +462,7 @@ def update_graph(init_load, selected_file, n_clicks, current_page, selected_sign
         visible_signatures = selected_signatures[start:end]
 
         plots = []
-        for signature in visible_signatures:
+        for position, signature in enumerate(visible_signatures):
             plots.append(
                 dmc.Grid([
                     dmc.GridCol(
@@ -499,7 +478,7 @@ def update_graph(init_load, selected_file, n_clicks, current_page, selected_sign
                                 children=[
                                     html.H6(f"Original {signature}", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                     dcc.Graph(
-                                        id=f'graph-original-{signature.replace(" ", "_").replace("-", "_")}',
+                                        id=f'graph-original-{position}',
                                         figure=create_main_dashboard(
                                             df_signatures,
                                             signature=signature,
@@ -538,7 +517,7 @@ def update_graph(init_load, selected_file, n_clicks, current_page, selected_sign
                                 children=[
                                     html.H6(f"RePrint {signature}", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                     dcc.Graph(
-                                        id=f'graph-reprint-{signature.replace(" ", "_").replace("-", "_")}',
+                                        id=f'graph-reprint-{position}',
                                         figure=create_reprint_footprint_figure(
                                             df_reprint,
                                             signature=signature,
@@ -631,7 +610,7 @@ def show_upload_status(contents, filename):
 @app.callback(
     [Output('signatures-dropdown-2', 'options'),
      Output('signatures-dropdown-2', 'value'),
-     Output('dropdown-2', 'style'),
+     Output('reference-picker-2', 'style'),
      Output('info_uploader-2', 'children')
      ],
     [Input('dropdown-2', 'value'),
@@ -646,12 +625,12 @@ def set_options(selected_category, contents):
         return (
             [{'label': signature, 'value': signature} for signature in signatures],
             signatures,
-            {'display': 'None'},
+            PICKER_HIDDEN,
             f'Added your signatures {contents["filename"]}')
 
     return ([{'label': f"{i}", 'value': i} for i in data[selected_category]],
             [i for i in data[selected_category]],
-            {'display': 'block'},
+            PICKER_VISIBLE,
             'Not Uploaded')
 
 
@@ -709,7 +688,7 @@ def download_dataframe(n_clicks, selected_signatures, selected_file, epsilon, co
         df_reprint.columns = [f"reprint_{col}" for col in df_reprint.columns]
 
         # Use the reference signatures file name (without extension) as prefix
-        base_name = selected_file or "reprints"
+        base_name = os.path.basename(selected_file or "reprints")
         if isinstance(base_name, str) and '.' in base_name:
             base_name = base_name.rsplit('.', 1)[0]
         filename = f"{base_name}_reprints.csv"

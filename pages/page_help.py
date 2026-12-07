@@ -382,7 +382,7 @@ pages_overview = card(
       "and draws the matrix as a heatmap with the dendrogram on top. The same is done for the RePrints "
       "of those signatures, so the two heatmaps can be compared directly."),
     ul([
-        [html.Strong("Data source. "), "Either a bundled reference catalogue (", html.Em("Change Reference File"),
+        [html.Strong("Data source. "), "Either a bundled reference catalogue (", html.Em("Release Version"),
          "), one of the published example sets (", html.Em("Load a published dataset"), "), or files you upload. "
          "Uploading or loading a dataset replaces the reference dropdown; ", button_name("Clear Uploaded Signatures"),
          " brings it back."],
@@ -495,7 +495,11 @@ file_format = card(
 
 datasets = card(
     section_title("Bundled datasets", "tabler:database", "help-datasets"),
-    sub_title("Reference catalogues (Change Reference File)"),
+    sub_title("Reference catalogues"),
+    p("On every analysis page, a switch selects ", html.Em("Human Cancer"), ", ", html.Em("Experimental"),
+      " (COSMIC Experimental v1.0 for human and mouse, Kucab 2019 mutagens, Zou DNA repair knockouts) or ", html.Em("Mouse"),
+      " (COSMIC for mm9, mm10 and, for v3.6, mm39) signatures; ", html.Em("Release Version"),
+      " then picks the table."),
     p("COSMIC SBS catalogues ", html.Strong(", ".join(_cosmic_versions)), " for the ",
       html.Strong(" and ".join(_cosmic_builds)), " genome builds, plus:"),
     ul([[code(f), " — ", {
@@ -674,9 +678,9 @@ troubleshooting = card(
             ("My uploaded data disappeared",
              "Uploads live in the browser's session storage. They survive page changes within the app but not a "
              "closed tab or a hard refresh. Use Clear Uploaded Signatures to remove them deliberately."),
-            ("The reference file dropdown vanished",
-             "It is hidden while uploaded or example data is active. Click Clear Uploaded Signatures to return "
-             "to the bundled catalogues."),
+            ("The signature switch and Release Version vanished",
+             "They are hidden while uploaded or example data is active. On the Start page, click Clear Uploaded "
+             "Signatures to return to the bundled catalogues."),
         ],
         first_col_width="18rem",
     ),

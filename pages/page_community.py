@@ -1,6 +1,6 @@
 from utils.community import (detect_communities, create_community_graph_figure, empty_community_fig,
                              DEFAULT_K)
-from utils.utils import (FILES, DEFAULT_SIGNATURES, reprint, calculate_rmse, calculate_cosine,
+from utils.utils import (DEFAULT_SIGNATURES, reprint, calculate_rmse, calculate_cosine,
                           calculate_js_divergence, parse_signatures, merge_uploaded_signatures,
                           load_example_merged_signatures, EXAMPLE_SIGNATURE_SETS)
 from main import app
@@ -8,15 +8,11 @@ from dash import dcc, html, Input, Output, State
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from pages.nav import navbar
+from pages.reference_picker import reference_picker, SIGNATURE_NAMES as data
 import pandas as pd
 import dash
 
 
-data = {}
-for file in FILES:
-    data[file] = pd.read_csv(f'data/signatures/{file}', sep='\t').columns[1:].to_list()
-
-dropdown_options = [{'label': file, 'value': file} for file in FILES]
 
 # The page opens on this bundled example rather than on a bare reference
 # file: it is small enough to read at a glance and its DNA-repair knockouts
@@ -166,9 +162,8 @@ page_community_layout = html.Div([
                                         gap=0,
                                     ),
                                 ],
-                                justify="space-between",
-                                grow=True,
                                 gap="md",
+                                wrap="nowrap",
                             ),
                         ],
                         p="md",
@@ -176,19 +171,8 @@ page_community_layout = html.Div([
                         style={"backgroundColor": "#F0F5FB", "border": f"1px solid {COLORS['border']}"},
                     ),
 
-                    html.Div(style={"marginTop": "1.5rem"}),
-
-                    dmc.Stack(
-                        children=[
-                            dmc.Text("Change Reference File", size="sm", fw=600),
-                            dcc.Dropdown(
-                                id='dropdown-community',
-                                options=dropdown_options,
-                                value=DEFAULT_SIGNATURES,
-                            ),
-                        ],
-                        gap="xs",
-                    ),
+                    reference_picker('community', value=None,
+                                     placeholder="Pick a release to replace the loaded data"),
 
                     html.Div(style={"marginTop": "2rem"}),
 
@@ -666,6 +650,19 @@ def clear_uploaded_signatures_community(n_clicks):
 
 
 @app.callback(
+    [Output('session-community-signatures', 'data', allow_duplicate=True),
+     Output('upload-data-community', 'contents', allow_duplicate=True),
+     Output('upload-error-message-community', 'children', allow_duplicate=True)],
+    Input('dropdown-community', 'value'),
+    prevent_initial_call=True,
+)
+def use_bundled_reference_community(selected_file):
+    if not selected_file:
+        return dash.no_update, dash.no_update, dash.no_update
+    return None, None, ''
+
+
+@app.callback(
     Output('reload-signal-community', 'data'),
     Output('auto-reload-armed-community', 'data', allow_duplicate=True),
     Input('signatures-dropdown-community', 'value'),
@@ -693,7 +690,6 @@ def toggle_collapse_community(n, is_open):
 @app.callback(
     [Output('signatures-dropdown-community', 'options'),
      Output('signatures-dropdown-community', 'value'),
-     Output('dropdown-community', 'style'),
      Output('info_uploader-community', 'children'),
      Output('clear-upload-btn-community', 'style'),
      Output('clear-upload-hint-community', 'style'),
@@ -710,14 +706,13 @@ def set_options_community(selected_category, contents):
         return (
             [{'label': signature, 'value': signature} for signature in signatures],
             signatures,
-            {'display': 'None'},
             '',
             {"marginTop": "1rem", "display": "inline-block"},
             {"marginTop": "0.25rem", "display": "block"})
 
+    selected_category = selected_category or DEFAULT_SIGNATURES
     return ([{'label': f"{i}", 'value': i} for i in data[selected_category]],
             [i for i in data[selected_category]],
-            {'display': 'block'},
             'Not Uploaded',
             {"marginTop": "1rem", "display": "none"},
             {"marginTop": "0.25rem", "display": "none"})
@@ -736,9 +731,8 @@ def update_active_file_display_community(selected_file, session_contents):
         uploaded_names = session_contents["filename"]
         uploaded_names = uploaded_names if isinstance(uploaded_names, list) else [uploaded_names]
         return ", ".join(uploaded_names), f"{len(sig_cols)} signatures"
-    if selected_file and selected_file in data:
-        return selected_file, f"{len(data[selected_file])} signatures"
-    return "None", "0"
+    selected_file = selected_file or DEFAULT_SIGNATURES
+    return selected_file, f"{len(data[selected_file])} signatures"
 
 
 # ============================================================================
@@ -799,7 +793,8 @@ def _community_badges(communities):
 )
 def update_community_output(init_load, reload_signal, n_clicks, selected_file, selected_signatures,
                              distance_metric, epsilon, resolution, k_neighbours, mutual, seed, signatures):
-    if not selected_signatures or not selected_file:
+    selected_file = selected_file or DEFAULT_SIGNATURES
+    if not selected_signatures:
         return '', dash.no_update, dash.no_update, '', '', dash.no_update
 
     calc_func = DISTANCE_FUNCTIONS[distance_metric]

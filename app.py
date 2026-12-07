@@ -59,7 +59,7 @@ app.index_string = '''
 <html>
     <head>
         {%metas%}
-        <title>DNA Repair Footprint Uncovers Contribution of DNA Repair Mechanism to Mutational Signatures</title>
+        <title>RePrintWeb: an interactive web server for analysing DNA-repair contributions to mutational signatures</title>
         {%css%}
         <style>
             .custom-option {

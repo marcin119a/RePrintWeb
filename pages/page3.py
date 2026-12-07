@@ -1,10 +1,11 @@
-from utils.utils import parse_signatures, FILES, DEFAULT_SIGNATURES, calculate_rmse, calculate_cosine, calculate_kl_divergence, calculate_js_divergence, reprint
+from utils.utils import parse_signatures, DEFAULT_SIGNATURES, calculate_rmse, calculate_cosine, calculate_kl_divergence, calculate_js_divergence, reprint
 from utils.figpanel import create_vertical_dendrogram_with_query_labels_right
 from dash import dcc, html, Input, Output, State, ctx
 from main import app
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from pages.nav import navbar
+from pages.reference_picker import reference_picker, SIGNATURE_NAMES as data
 import pandas as pd
 import dash
 import plotly.graph_objects as go
@@ -13,12 +14,6 @@ functions = {'rmse': calculate_rmse, 'cosine': calculate_cosine, 'js_divergence'
 
 DEFAULT_LINKAGE_METHOD = 'complete'
 linkage_methods = ['single', 'complete', 'average', 'weighted', 'centroid', 'median']
-data = {}
-
-for file in FILES:
-    data[file] = pd.read_csv(f'data/signatures/{file}', sep='\t').columns[1:].to_list()
-
-dropdown_options = [{'label': file, 'value': file} for file in FILES]
 
 # ============================================================================
 # STYLING CONFIGURATION
@@ -176,8 +171,8 @@ page3_layout = html.Div([
                                                     gap=0,
                                                 ),
                                             ],
-                                            grow=True,
                                             gap="sm",
+                                            wrap="nowrap",
                                         ),
                                     ],
                                     p="sm",
@@ -185,12 +180,8 @@ page3_layout = html.Div([
                                     style={"backgroundColor": "#F0F5FB", "border": f"1px solid {COLORS['border']}", "marginBottom": "1rem"},
                                 ),
                                 
-                                dmc.Text("Change Reference File", size="sm", fw=600, style={"marginBottom": "0.5rem"}),
-                                dcc.Dropdown(
-                                    id='dropdown-4',
-                                    options=dropdown_options,
-                                    value=DEFAULT_SIGNATURES,
-                                ),
+                                # Half-width card, hence the smaller switch
+                                reference_picker('4', size="xs"),
                                 
                                 html.Div(style={"marginTop": "1.5rem"}),
                                 

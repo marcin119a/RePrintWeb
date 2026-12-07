@@ -1,26 +1,17 @@
 from utils.figpanel import create_heatmap_with_custom_sim, MIN_FIGURE_SIZE, GNBU_9, ORRD_9
 from utils.utils import DEFAULT_SIGNATURES, linkage_methods, DEFAULT_LINKAGE_METHOD, reprint, calculate_rmse, calculate_cosine, calculate_js_divergence
-from utils.utils import (example_set_options, DEFAULT_EXAMPLE_SET, EXAMPLE_SIGNATURE_SETS,
-                         LEGIBLE_SIGNATURE_LIMIT, PAPER_GOLD_STANDARD_GROUPS, PAPER_FIGURE_PRESET)
+from utils.utils import LEGIBLE_SIGNATURE_LIMIT, PAPER_GOLD_STANDARD_GROUPS, EXAMPLE_SIGNATURE_SETS
 from main import app
 from dash import dcc, html, Input, Output, State, ctx
 import dash_mantine_components as dmc
 from dash_iconify import DashIconify
 from pages.nav import navbar, license_footer
 from pages.reference_picker import (reference_picker, SIGNATURE_NAMES as data,
-                                    PICKER_VISIBLE, PICKER_HIDDEN)
+                                    PICKER_VISIBLE, PICKER_HIDDEN,
+                                    DATASET_PREFIX, load_reference)
 import pandas as pd
 import plotly.graph_objects as go
 import os
-
-
-# Example datasets offered by the loader below. Each entry carries its own
-# signature count and description so the picker can show what you are about to
-# load before you load it.
-EXAMPLE_SETS = example_set_options()
-EXAMPLE_SET_OPTIONS = [{'label': o['label'], 'value': o['value']} for o in EXAMPLE_SETS]
-EXAMPLE_SET_BLURBS = {o['value']: o['blurb'] for o in EXAMPLE_SETS}
-EXAMPLE_SET_COUNTS = {o['value']: o['count'] for o in EXAMPLE_SETS}
 
 
 # ============================================================================
@@ -87,8 +78,8 @@ page1_layout = html.Div([
                                                     html.H6("1. Workflow Steps", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                                     html.Ol(
                                                         [
-                                                            html.Li("Choose Human Cancer, Experimental or Mouse Signatures, then pick a release version.", style={"marginBottom": "0.75rem"}),
-                                                            html.Li("Or load a published dataset with the dataset picker, or upload your own query signatures using the drag-and-drop box — upload multiple files at once to merge them (aligned by mutation Type) before clustering.", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Choose Human Cancer, Experimental, Mouse Signatures or Published Datasets, then pick a release version or dataset.", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Or upload your own query signatures using the drag-and-drop box — upload multiple files at once to merge them (aligned by mutation Type) before clustering.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Adjust advanced options (distance metric, clustering, epsilon), if needed.", style={"marginBottom": "0.75rem"}),
                                                             html.Li([
                                                                 html.Strong("Click "), "the ",
@@ -194,7 +185,7 @@ page1_layout = html.Div([
                     ),
                     
                     # Reference File Selection (hidden while uploaded data is active)
-                    reference_picker('1'),
+                    reference_picker('1', datasets=True),
                     
                     html.Div(style={"marginTop": "2rem"}),
                     
@@ -213,6 +204,23 @@ page1_layout = html.Div([
                             html.Div(id='signature-legibility-warning'),
                         ],
                         gap="xs",
+                    ),
+                    dmc.Button(
+                        "Clear Uploaded Signatures",
+                        id="clear-upload-btn",
+                        variant="subtle",
+                        color="gray",
+                        size="sm",
+                        leftSection=DashIconify(icon="tabler:x", width=16),
+                        style={"marginTop": "1rem", "display": "none"},
+                    ),
+                    dmc.Text(
+                        "Switches back to the bundled signatures.",
+                        size="xs",
+                        c="dimmed",
+                        id="clear-upload-hint",
+                        ta="center",
+                        style={"marginTop": "0.25rem", "display": "none"},
                     ),
                 ]
             ),
@@ -284,74 +292,6 @@ page1_layout = html.Div([
                             "width": "100%",
                             "cursor": "pointer",
                         }
-                    ),
-                    html.Div(style={"marginTop": "1.25rem"}),
-                    dmc.Divider(label="or", labelPosition="center"),
-                    html.Div(style={"marginTop": "1.25rem"}),
-                    html.Div(
-                        style={
-                            "maxWidth": "560px",
-                            "margin": "0 auto",
-                            "textAlign": "left",
-                        },
-                        children=[
-                            dmc.Group(
-                                gap=8,
-                                align="center",
-                                justify="center",
-                                style={"marginBottom": "0.75rem"},
-                                children=[
-                                    DashIconify(icon="tabler:flask", width=18, color=COLORS["primary_blue"]),
-                                    dmc.Text("Load a published dataset", size="sm", fw=600),
-                                ],
-                            ),
-                            dcc.Dropdown(
-                                id="example-set-select",
-                                options=EXAMPLE_SET_OPTIONS,
-                                value=DEFAULT_EXAMPLE_SET,
-                                clearable=False,
-                                style={"textAlign": "left"},
-                            ),
-                            dmc.Text(
-                                EXAMPLE_SET_BLURBS[DEFAULT_EXAMPLE_SET],
-                                id="example-set-blurb",
-                                size="xs",
-                                c="dimmed",
-                                style={"marginTop": "0.5rem", "minHeight": "2.5rem"},
-                            ),
-                            dmc.Button(
-                                "Load dataset",
-                                id="load-example-btn",
-                                variant="outline",
-                                color="blue",
-                                size="md",
-                                leftSection=DashIconify(icon="tabler:download", width=18),
-                                style={"marginTop": "0.5rem", "width": "100%"},
-                            ),
-                            dmc.Text(
-                                "Signature sets from the RePrint paper (data/signatures/paper/), "
-                                "merged on mutation Type exactly like uploaded files.",
-                                size="xs",
-                                c="dimmed",
-                                style={"marginTop": "0.5rem", "textAlign": "center"},
-                            ),
-                        ],
-                    ),
-                    dmc.Button(
-                        "Clear Uploaded Signatures",
-                        id="clear-upload-btn",
-                        variant="subtle",
-                        color="gray",
-                        size="sm",
-                        leftSection=DashIconify(icon="tabler:x", width=16),
-                        style={"marginTop": "1rem", "display": "none"},
-                    ),
-                    dmc.Text(
-                        "Switches back to the bundled signatures.",
-                        size="xs",
-                        c="dimmed",
-                        id="clear-upload-hint",
-                        style={"marginTop": "0.25rem", "display": "none"},
                     ),
                 ]
             ),
@@ -667,7 +607,7 @@ page1_layout = html.Div([
     license_footer,
 ])
 
-from utils.utils import parse_signatures, merge_uploaded_signatures, load_example_merged_signatures
+from utils.utils import parse_signatures, merge_uploaded_signatures
 import dash
 
 
@@ -744,70 +684,6 @@ def show_upload_status(contents, filename):
             withCloseButton=True
         ))
     return alerts
-
-
-@app.callback(
-    Output('example-set-blurb', 'children'),
-    Input('example-set-select', 'value'),
-)
-def describe_example_set(example_set):
-    return EXAMPLE_SET_BLURBS.get(example_set, '')
-
-
-@app.callback(
-    [Output('session-1-signatures', 'data', allow_duplicate=True),
-     Output('upload-error-message-1', 'children', allow_duplicate=True),
-     Output('toggle-heatmap', 'checked', allow_duplicate=True),
-     Output('auto-reload-armed', 'data', allow_duplicate=True)],
-    Input('load-example-btn', 'n_clicks'),
-    State('example-set-select', 'value'),
-    prevent_initial_call=True,
-    running=[
-        (Output('load-example-btn', 'loading'), True, False),
-        (Output('load-example-btn', 'disabled'), True, False),
-    ],
-)
-def load_example_dataset(n_clicks, example_set):
-    if not n_clicks:
-        return dash.no_update, dash.no_update, dash.no_update, dash.no_update
-
-    example_set = example_set or DEFAULT_EXAMPLE_SET
-    spec = EXAMPLE_SIGNATURE_SETS.get(example_set, {})
-    label = spec.get('label', example_set)
-
-    try:
-        df_signatures, filenames = load_example_merged_signatures(example_set=example_set)
-    except (OSError, ValueError) as e:
-        alert = dmc.Alert(
-            f"Could not load '{label}': {e}",
-            icon=DashIconify(icon="tabler:alert-circle", width=18),
-            title="Error",
-            color="red",
-            withCloseButton=True
-        )
-        return dash.no_update, alert, dash.no_update, dash.no_update
-
-    n_signatures = df_signatures.shape[1] - 1  # minus the 'Type' column
-    info = f"Loaded dataset: {label} ({', '.join(filenames)})"
-
-    body = [
-        dmc.Text(f"{label} — {n_signatures} signatures from "
-                 f"{len(filenames)} file(s): {', '.join(filenames)}", size="sm"),
-    ]
-    if n_signatures > LEGIBLE_SIGNATURE_LIMIT:
-        body.append(dmc.Text(
-            f"That is more than {LEGIBLE_SIGNATURE_LIMIT} signatures, so heatmap labels "
-            "will be small. Narrow the selection in 'Select Signatures' to read them.",
-            size="xs", c="dimmed", style={"marginTop": "0.25rem"}))
-
-    alert = dmc.Alert(
-        body,
-        icon=DashIconify(icon="tabler:check-circle", width=18),
-        title="Dataset Loaded",
-        color="blue",
-        withCloseButton=True
-    )
-    return {'signatures_data': df_signatures.to_dict('records'), 'filename': filenames, 'info': info}, alert, False, True
 
 
 @app.callback(
@@ -935,7 +811,7 @@ def update_output(init_load, reload_signal, n_clicks, hide_heatmap, selected_fil
         data_df.index = data_df['Type']
         data_df = data_df.drop(columns='Type')[selected_signatures]
     else:
-        data_df = pd.read_csv(f"data/signatures/{selected_file}", sep='\t', index_col=0)[selected_signatures]
+        data_df = load_reference(selected_file)[selected_signatures]
 
     # GnBu for the signatures, OrRd for the RePrints: the ColorBrewer ramps the
     # published figures use, so the two can be compared side by side.
@@ -954,9 +830,11 @@ def update_output(init_load, reload_signal, n_clicks, hide_heatmap, selected_fil
      Output('info_uploader', 'children'),
      Output('clear-upload-btn', 'style'),
      Output('clear-upload-hint', 'style'),
+     Output('auto-reload-armed', 'data', allow_duplicate=True),
      ],
     [Input('dropdown-1', 'value'),
-     Input('session-1-signatures', 'data')]
+     Input('session-1-signatures', 'data')],
+    prevent_initial_call='initial_duplicate',
 )
 def set_options(selected_category, contents):
     if contents is not None:
@@ -969,15 +847,20 @@ def set_options(selected_category, contents):
             signatures,
             PICKER_HIDDEN,
             '',
-            {"marginTop": "1rem", "display": "inline-block"},
-            {"marginTop": "0.25rem", "display": "block"})
+            {"marginTop": "1rem", "display": "block", "alignSelf": "center"},
+            {"marginTop": "0.25rem", "display": "block"},
+            dash.no_update)
+
+    picked_dataset = (ctx.triggered_id == 'dropdown-1'
+                      and selected_category.startswith(DATASET_PREFIX))
 
     return ([{'label': f"{i}", 'value': i} for i in data[selected_category]],
             [i for i in data[selected_category]],
             PICKER_VISIBLE,
             'Not Uploaded',
             {"marginTop": "1rem", "display": "none"},
-            {"marginTop": "0.25rem", "display": "none"})
+            {"marginTop": "0.25rem", "display": "none"},
+            True if picked_dataset else dash.no_update)
 
 
 @app.callback(
@@ -1004,13 +887,13 @@ def download_dataframe(n_clicks, selected_signatures, selected_file, epsilon, co
 
         return dcc.send_data_frame(df_reprint.to_csv, filename=filename)
     else:
-        df_signatures = pd.read_csv(f"data/signatures/{selected_file}", sep='\t', index_col=0)[selected_signatures]
+        df_signatures = load_reference(selected_file)[selected_signatures]
         df_reprint = reprint(df_signatures, epsilon=epsilon)
 
         df_reprint.columns = [f"reprint_{col}" for col in df_reprint.columns]
 
         # Use the reference signatures file name (without extension) as prefix
-        base_name = os.path.basename(selected_file or "reprints")
+        base_name = os.path.basename(selected_file or "reprints").removeprefix(DATASET_PREFIX)
         if isinstance(base_name, str) and '.' in base_name:
             base_name = base_name.rsplit('.', 1)[0]
         filename = f"{base_name}_reprints.csv"
@@ -1037,7 +920,7 @@ def download_signatures_only(n_clicks, selected_signatures, selected_file, conte
         df_signatures = df_signatures.drop(columns='Type')[selected_signatures]
     else:
         # data from file
-        df_signatures = pd.read_csv(f"data/signatures/{selected_file}", sep='\t', index_col=0)[selected_signatures]
+        df_signatures = load_reference(selected_file)[selected_signatures]
 
     return dcc.send_data_frame(df_signatures.to_csv, filename="signatures.csv")
 
@@ -1062,7 +945,10 @@ def update_active_file_display(selected_file, session_contents):
         return ", ".join(uploaded_names), f"{len(sig_cols)} signatures"
     if selected_file and selected_file in data:
         count = len(data[selected_file])
-        return selected_file, f"{count} signatures"
+        name = selected_file
+        if selected_file.startswith(DATASET_PREFIX):
+            name = EXAMPLE_SIGNATURE_SETS[selected_file[len(DATASET_PREFIX):]]['label']
+        return name, f"{count} signatures"
     return "None", "0"
 
 

@@ -9,7 +9,8 @@ import pandas as pd
 from dash import Input, Output, dcc, html
 
 from main import app
-from utils.utils import FILES, DEFAULT_SIGNATURES
+from utils.utils import (FILES, DEFAULT_SIGNATURES, EXAMPLE_SIGNATURE_SETS,
+                         DEFAULT_EXAMPLE_SET, load_example_merged_signatures)
 
 
 def _reference_label(file):
@@ -57,31 +58,70 @@ REFERENCE_DEFAULTS = {
     'mouse': 'COSMIC_v3.4_SBS_mm10.txt',
 }
 
+# Published datasets (one or more files merged on Type), offered as a fourth
+# category on pages that ask for it. Their dropdown values carry this prefix.
+DATASET_PREFIX = 'dataset:'
+DATASET_CATEGORY = {'label': 'Published Datasets', 'value': 'published'}
+REFERENCE_OPTIONS['published'] = [
+    {'label': spec['label'], 'value': DATASET_PREFIX + key}
+    for key, spec in EXAMPLE_SIGNATURE_SETS.items()
+]
+REFERENCE_DEFAULTS['published'] = DATASET_PREFIX + DEFAULT_EXAMPLE_SET
+
+
+def load_reference(value):
+    """Signature matrix (indexed by Type) behind a dropdown value."""
+    if value.startswith(DATASET_PREFIX):
+        df, _ = load_example_merged_signatures(example_set=value[len(DATASET_PREFIX):])
+        return df.set_index('Type')
+    return pd.read_csv(f'data/signatures/{value}', sep='\t', index_col=0)
+
+
 # Signature names of every bundled file, keyed like the dropdown values.
 SIGNATURE_NAMES = {
     file: pd.read_csv(f'data/signatures/{file}', sep='\t', nrows=0).columns[1:].to_list()
     for file in [*FILES, *EXPERIMENTAL_FILES, *MOUSE_FILES]
 }
+SIGNATURE_NAMES.update({
+    option['value']: load_reference(option['value']).columns.to_list()
+    for option in REFERENCE_OPTIONS['published']
+})
 
 # Styles for the whole picker, for pages that hide it while uploads are active.
 PICKER_VISIBLE = {'display': 'block', 'marginTop': '1.5rem'}
 PICKER_HIDDEN = {'display': 'none'}
 
 
-def reference_picker(suffix, size="md", value=DEFAULT_SIGNATURES, placeholder=None):
+def reference_picker(suffix, size="md", value=DEFAULT_SIGNATURES, placeholder=None,
+                     datasets=False):
     """Category switch plus 'Release Version' dropdown.
 
     Component ids: ``reference-picker-<suffix>`` (wrapper),
     ``signature-category-<suffix>`` (switch), ``dropdown-<suffix>`` (file).
+
+    With ``datasets=True`` the switch also offers the published datasets; the
+    page must then read the dropdown value through ``load_reference``.
     """
     @app.callback(
         [Output(f'dropdown-{suffix}', 'options'),
-         Output(f'dropdown-{suffix}', 'value')],
+         Output(f'dropdown-{suffix}', 'value'),
+         Output(f'dropdown-label-{suffix}', 'children')],
         Input(f'signature-category-{suffix}', 'value'),
         prevent_initial_call=True,
     )
     def set_category(category):
-        return REFERENCE_OPTIONS[category], REFERENCE_DEFAULTS[category]
+        label = "Dataset" if category == 'published' else "Release Version"
+        return REFERENCE_OPTIONS[category], REFERENCE_DEFAULTS[category], label
+
+    if datasets:
+        @app.callback(
+            Output(f'dataset-blurb-{suffix}', 'children'),
+            Input(f'dropdown-{suffix}', 'value'),
+        )
+        def describe_dataset(selected):
+            if not selected or not selected.startswith(DATASET_PREFIX):
+                return ''
+            return EXAMPLE_SIGNATURE_SETS[selected[len(DATASET_PREFIX):]]['blurb']
 
     return html.Div(
         id=f'reference-picker-{suffix}',
@@ -89,13 +129,13 @@ def reference_picker(suffix, size="md", value=DEFAULT_SIGNATURES, placeholder=No
         children=[
             dmc.SegmentedControl(
                 id=f'signature-category-{suffix}',
-                data=CATEGORIES,
+                data=CATEGORIES + [DATASET_CATEGORY] if datasets else CATEGORIES,
                 value='human',
                 fullWidth=True,
                 radius="xl",
                 size=size,
             ),
-            dmc.Text("Release Version", size="sm", fw=600,
+            dmc.Text("Release Version", id=f'dropdown-label-{suffix}', size="sm", fw=600,
                      style={"marginTop": "1.5rem", "marginBottom": "0.5rem"}),
             dcc.Dropdown(
                 id=f'dropdown-{suffix}',
@@ -104,5 +144,7 @@ def reference_picker(suffix, size="md", value=DEFAULT_SIGNATURES, placeholder=No
                 placeholder=placeholder,
                 clearable=False,
             ),
+            dmc.Text(id=f'dataset-blurb-{suffix}', size="xs", c="dimmed",
+                     style={"marginTop": "0.5rem"}),
         ],
     )

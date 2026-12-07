@@ -327,10 +327,9 @@ quick_start = card(
     ol([
         ["Open the ", page_link("Start page", "/"), ". It loads the bundled ", code(DEFAULT_SIGNATURES),
          " reference catalogue with all of its signatures selected."],
-        ["Under the upload box, pick ", html.Strong(EXAMPLE_SETS[0]['label']), " in the ",
-         html.Em("Load a published dataset"), " selector and click ", button_name("Load dataset"),
-         ". This is the set of reference clusters from the paper, so the heatmaps have a known answer to compare against."],
-        ["Click ", button_name("Reload Heatmaps"), ". Two clustered heatmaps appear: ",
+        ["Choose ", html.Em("Published Datasets"), " in the signature switch and pick ",
+         html.Strong(EXAMPLE_SETS[0]['label']), ". This is the set of reference clusters from the paper, so the heatmaps have a known answer to compare against."],
+        ["Two clustered heatmaps appear (", button_name("Reload Heatmaps"), " redraws them): ",
          html.Strong("Signature Similarity"), " (distances between the original signatures) and ",
          html.Strong("RePrint Similarity"), " (distances between their RePrints)."],
         ["Open ", button_name("Advanced Options"), " and switch on ",
@@ -381,8 +380,8 @@ pages_overview = card(
       "of those signatures, so the two heatmaps can be compared directly."),
     ul([
         [html.Strong("Data source. "), "Either a bundled reference catalogue (", html.Em("Release Version"),
-         "), one of the published example sets (", html.Em("Load a published dataset"), "), or files you upload. "
-         "Uploading or loading a dataset replaces the reference dropdown; ", button_name("Clear Uploaded Signatures"),
+         "), one of the ", html.Em("Published Datasets"), ", or files you upload. "
+         "Uploading replaces the reference dropdown; ", button_name("Clear Uploaded Signatures"),
          " brings it back."],
         [html.Strong("Select Signatures. "), "Deselect signatures to focus the heatmap. Above ",
          str(LEGIBLE_SIGNATURE_LIMIT), " signatures the labels become hard to read and a warning is shown."],
@@ -504,7 +503,7 @@ datasets = card(
       html.Strong(" and ".join(_cosmic_builds)), " genome builds."),
     p("The default is ", code(DEFAULT_SIGNATURES), "."),
 
-    sub_title("Published example sets (Load a published dataset)"),
+    sub_title("Published Datasets"),
     p("Signature matrices from the RePrint paper, stored in ", code("data/signatures/paper/"),
       " and merged on ", code("Type"), " exactly like uploaded files would be:"),
     table(
@@ -675,7 +674,7 @@ troubleshooting = card(
              "Uploads live in the browser's session storage. They survive page changes within the app but not a "
              "closed tab or a hard refresh. Use Clear Uploaded Signatures to remove them deliberately."),
             ("The signature switch and Release Version vanished",
-             "They are hidden while uploaded or example data is active. On the Start page, click Clear Uploaded "
+             "They are hidden while uploaded data is active. On the Start page, click Clear Uploaded "
              "Signatures to return to the bundled catalogues."),
         ],
         first_col_width="18rem",

@@ -220,15 +220,19 @@ page2_layout = html.Div([
                             DashIconify(icon="tabler:info-circle", width=20, height=20, color="#0369A1", style={"flexShrink": 0, "marginTop": "0.25rem"}),
                             html.Div(
                                 children=[
-                                    html.H5("Expected File Format", style={"fontWeight": "600", "marginTop": 0, "marginBottom": "0.75rem"}),
+                                    html.H5("Input format (standard COSMIC)", style={"fontWeight": "600", "marginTop": 0, "marginBottom": "0.75rem"}),
                                     html.P(
-                                        "The uploaded file should be a tab-separated file (.txt) containing mutation types and corresponding mutation signatures.",
+                                        [
+                                            "RePrint takes the standard COSMIC SBS-96 format. Signature files downloaded from ",
+                                            html.A("COSMIC", href="https://cancer.sanger.ac.uk/signatures/downloads/", target="_blank"),
+                                            " can be uploaded directly, with no conversion or preprocessing (tab-separated .txt/.tsv, or .csv)."
+                                        ],
                                         style={"fontSize": "0.95rem", "marginBottom": "0.75rem"}
                                     ),
                                     html.P("Columns:", style={"fontSize": "0.95rem", "marginBottom": "0.5rem", "fontWeight": "600"}),
                                     html.Ul([
-                                        html.Li("Type: Mutation type (e.g., A[C>A]A, A[C>A]C, ...)", style={"fontSize": "0.9rem"}),
-                                        html.Li("SBS1, SBS2, ..., SBSN: Signature mutation values (frequencies or probabilities)", style={"fontSize": "0.9rem"})
+                                        html.Li("Type (or MutationType): Mutation type (e.g., A[C>A]A, A[C>A]C, ...)", style={"fontSize": "0.9rem"}),
+                                        html.Li("SBS1, SBS2, ..., SBSN: One column per signature (probabilities; each uploaded column is scaled to sum to 1)", style={"fontSize": "0.9rem"})
                                     ], style={"paddingLeft": "1.5rem", "marginBottom": "0.75rem"}),
                                     html.P("Example first few rows:", style={"fontSize": "0.95rem", "marginBottom": "0.5rem", "fontWeight": "600"}),
                                     html.Pre(
@@ -273,7 +277,7 @@ page2_layout = html.Div([
                         children=html.Div([
                             DashIconify(icon="tabler:cloud-upload", width=40, height=40, color=COLORS["primary_blue"], style={"marginBottom": "0.75rem"}),
                             html.P("Drag and drop your signature file here, or click to select", style={"fontSize": "1rem", "fontWeight": "500"}),
-                            html.P("Accepted formats: .txt (tab-separated) or .csv (e.g. organ signatures)", style={"fontSize": "0.85rem", "color": COLORS["text_secondary"]})
+                            html.P("Standard COSMIC SBS-96 format: .txt (tab-separated) or .csv (e.g. organ signatures)", style={"fontSize": "0.85rem", "color": COLORS["text_secondary"]})
                         ]),
                         multiple=False,
                         style={

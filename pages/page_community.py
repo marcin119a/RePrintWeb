@@ -211,7 +211,7 @@ page_community_layout = html.Div([
                         children=html.Div([
                             DashIconify(icon="tabler:cloud-upload", width=40, height=40, color=COLORS["primary_blue"], style={"marginBottom": "0.75rem"}),
                             html.P("Drag and drop your signature file(s) here, or click to select", style={"fontSize": "1rem", "fontWeight": "500"}),
-                            html.P("Accepted formats: .txt/.tsv (tab-separated) or .csv. Select multiple files to merge them.", style={"fontSize": "0.85rem", "color": COLORS["text_secondary"]})
+                            html.P("Standard COSMIC SBS-96 format: .txt/.tsv (tab-separated) or .csv. Select multiple files to merge them.", style={"fontSize": "0.85rem", "color": COLORS["text_secondary"]})
                         ]),
                         multiple=True,
                         style={"width": "100%", "cursor": "pointer"}

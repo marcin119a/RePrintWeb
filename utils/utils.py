@@ -20,9 +20,7 @@ FILES = [
     'COSMIC_v3.1_SBS_GRCh37.txt',
     'COSMIC_v3_SBS_GRCh37.txt',
     'COSMIC_v2_SBS_GRCh37.txt',
-    'COSMIC_v1_SBS_GRCh37.txt',
-    'transcribed.txt',
-    'untranscribed.txt'
+    'COSMIC_v1_SBS_GRCh37.txt'
 ]
 
 DEFAULT_SIGNATURES = 'COSMIC_v3.4_SBS_GRCh38.txt'
@@ -153,6 +151,10 @@ def parse_signatures(contents, filename):
         # Some CSV files (e.g. organ signatures like Biliary_Signature.csv)
         # store mutation types in the first column without a proper header,
         # which pandas may name '' or 'Unnamed: 0'. In that case, treat it as 'Type'.
+        # SigProfiler tools name this column 'MutationType'.
+        if 'Type' not in df.columns and 'MutationType' in df.columns:
+            df = df.rename(columns={'MutationType': 'Type'})
+
         if 'Type' not in df.columns:
             first_col = df.columns[0]
             if (isinstance(first_col, str)
@@ -161,6 +163,13 @@ def parse_signatures(contents, filename):
                 df = df.rename(columns={first_col: 'Type'})
             else:
                 raise ValueError("Uploaded file must include a 'Type' column.")
+
+        # Scale every signature to sum to 1: reprint() adds a fixed epsilon, so
+        # counts and probabilities would otherwise give different results.
+        signature_cols = [c for c in df.columns if c != 'Type']
+        values = df[signature_cols].apply(pd.to_numeric)
+        totals = values.sum()
+        df[signature_cols] = values / totals.where(totals > 0, 1)
 
         # Log basic information for debugging
         print(f"Parsed file: {filename}")

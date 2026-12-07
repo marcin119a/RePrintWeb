@@ -14,10 +14,8 @@ from utils.utils import FILES, DEFAULT_SIGNATURES
 
 def _reference_label(file):
     """'COSMIC_v3.4_SBS_GRCh38.txt' -> 'COSMIC v3.4 (GRCh38)'."""
-    if file.startswith('COSMIC'):
-        _, version, _, build = file.rsplit('.', 1)[0].split('_')
-        return f'COSMIC {version} ({build})'
-    return f'{file.rsplit(".", 1)[0].title()} strand'
+    _, version, _, build = file.rsplit('.', 1)[0].split('_')
+    return f'COSMIC {version} ({build})'
 
 
 # Experimentally derived signatures.

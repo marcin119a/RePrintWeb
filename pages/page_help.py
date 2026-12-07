@@ -222,11 +222,9 @@ def card(*children, style=None):
 
 EXAMPLE_SETS = example_set_options()
 
-_cosmic_files = [f for f in FILES if f.startswith('COSMIC')]
-_other_files = [f for f in FILES if not f.startswith('COSMIC')]
-_cosmic_versions = sorted({f.split('_')[1] for f in _cosmic_files},
+_cosmic_versions = sorted({f.split('_')[1] for f in FILES},
                           key=lambda v: [int(x) for x in v.lstrip('v').split('.')])
-_cosmic_builds = sorted({f.rsplit('_', 1)[1].replace('.txt', '') for f in _cosmic_files})
+_cosmic_builds = sorted({f.rsplit('_', 1)[1].replace('.txt', '') for f in FILES})
 
 _gold_rows = [
     (g['name'], g['pathway'], ", ".join(g['members'])) for g in PAPER_GOLD_STANDARD_GROUPS
@@ -459,20 +457,22 @@ pages_overview = card(
 
 file_format = card(
     section_title("Input file format", "tabler:file-spreadsheet", "help-file-format"),
-    p("All upload boxes expect the same layout: a text table with one row per mutation type and one column "
-      "per signature."),
+    p("All signature upload boxes take the ", html.Strong("standard COSMIC SBS-96 format"), ": a text table "
+      "with one row per mutation type and one column per signature. Signature files downloaded from ",
+      html.A("COSMIC", href="https://cancer.sanger.ac.uk/signatures/downloads/", target="_blank"),
+      " can be uploaded directly, with no conversion or preprocessing."),
     ul([
         [html.Strong("Separator. "), "Tab-separated for ", code(".txt"), " and ", code(".tsv"),
          "; comma-separated for ", code(".csv"), "."],
         [html.Strong("Type column. "), "The first column must be named ", code("Type"),
+         " (or ", code("MutationType"), ", as in SigProfiler files)",
          " and hold the mutation types in the ", code("L[X>Y]R"), " notation, e.g. ", code("A[C>A]A"),
          ". A CSV whose first column has no header (as some organ-specific signature exports do) is accepted "
          "and treated as ", code("Type"), "."],
         [html.Strong("Rows. "), "The 96 SBS types. Order does not matter; rows are aligned by name."],
         [html.Strong("Signature columns. "), "Any header (", code("SBS1"), ", ", code("MySample"), ", ",
-         code("Cisplatin (12.5 uM)"), " ...). Values are probabilities or frequencies; each column is "
-         "normally scaled to sum to 1, but RePrint itself is a ratio within each context and does not "
-         "depend on that scale."],
+         code("Cisplatin (12.5 uM)"), " ...). Values are probabilities, as in COSMIC. Each uploaded "
+         "column is scaled to sum to 1, so frequencies or mutation counts give the same result."],
         [html.Strong("Several files at once. "), "On the Start page and the Community Detection page you can "
          "select multiple files. They are merged on ", code("Type"), " (outer join, missing values filled "
          "with 0). If two files contain a column with the same name, the second one is prefixed with its "
@@ -501,11 +501,7 @@ datasets = card(
       " (COSMIC for mm9, mm10 and, for v3.6, mm39) signatures; ", html.Em("Release Version"),
       " then picks the table."),
     p("COSMIC SBS catalogues ", html.Strong(", ".join(_cosmic_versions)), " for the ",
-      html.Strong(" and ".join(_cosmic_builds)), " genome builds, plus:"),
-    ul([[code(f), " — ", {
-        'transcribed.txt': "SBS signatures restricted to the transcribed strand.",
-        'untranscribed.txt': "SBS signatures restricted to the untranscribed strand.",
-    }.get(f, "additional bundled signature table.")] for f in _other_files]),
+      html.Strong(" and ".join(_cosmic_builds)), " genome builds."),
     p("The default is ", code(DEFAULT_SIGNATURES), "."),
 
     sub_title("Published example sets (Load a published dataset)"),
@@ -660,7 +656,7 @@ troubleshooting = card(
              "previous result is cleared so it can never be mistaken for the current settings. Click the red "
              "button to recompute."),
             ("Upload fails with \"Uploaded file must include a 'Type' column\"",
-             "The first column header must be exactly Type (or empty for CSV). Check that the separator matches "
+             "The first column header must be Type or MutationType (or empty for CSV). Check that the separator matches "
              "the extension: tabs for .txt/.tsv, commas for .csv. Excel files are not accepted; export to CSV first."),
             ("A signature I uploaded is missing from the selector",
              "If two of the uploaded files share a column name, the later one is renamed with its file name as a "

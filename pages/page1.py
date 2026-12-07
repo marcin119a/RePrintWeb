@@ -250,24 +250,7 @@ page1_layout = html.Div([
                                     html.Ul([
                                         html.Li("Type (or MutationType): Mutation type (e.g., A[C>A]A, A[C>A]C, ...)", style={"fontSize": "0.9rem"}),
                                         html.Li("SBS1, SBS2, ..., SBSN: One column per signature (probabilities; each uploaded column is scaled to sum to 1)", style={"fontSize": "0.9rem"})
-                                    ], style={"paddingLeft": "1.5rem", "marginBottom": "0.75rem"}),
-                                    html.P("Example first few rows:", style={"fontSize": "0.95rem", "marginBottom": "0.5rem", "fontWeight": "600"}),
-                                    html.Pre(
-                                        "Type\tSBS1\tSBS2\tSBS3\n"
-                                        "A[C>A]A\t0.001\t0.002\t0.003\n"
-                                        "A[C>A]C\t0.004\t0.005\t0.006",
-                                        style={
-                                            "whiteSpace": "pre-wrap",
-                                            "fontFamily": "monospace",
-                                            "fontSize": "0.85rem",
-                                            "backgroundColor": "white",
-                                            "padding": "0.75rem",
-                                            "borderRadius": "0.375rem",
-                                            "border": f"1px solid {COLORS['border']}",
-                                            "overflow": "auto",
-                                            "marginBottom": 0
-                                        }
-                                    ),
+                                    ], style={"paddingLeft": "1.5rem", "marginBottom": 0}),
                                 ]
                             ),
                         ]

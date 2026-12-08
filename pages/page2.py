@@ -79,7 +79,7 @@ page2_layout = html.Div([
                                                     html.H6("1. Workflow Steps", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                                     html.Ol(
                                                         [
-                                                            html.Li("Choose Human Cancer, Experimental or Mouse Signatures, then pick a release version.", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Choose Human Cancer, Experimental or Non-human Signatures, then pick a release version.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Optionally upload your own mutational signatures (.txt format).", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Select the signatures to visualize from the second dropdown.", style={"marginBottom": "0.75rem"}),
                                                             html.Li([

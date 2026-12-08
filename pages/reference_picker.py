@@ -16,7 +16,8 @@ from utils.utils import (FILES, DEFAULT_SIGNATURES, EXAMPLE_SIGNATURE_SETS,
 def _reference_label(file):
     """'COSMIC_v3.4_SBS_GRCh38.txt' -> 'COSMIC v3.4 (GRCh38)'."""
     _, version, _, build = file.rsplit('.', 1)[0].split('_')
-    return f'COSMIC {version} ({build})'
+    organism = NON_HUMAN_BUILDS.get(build)
+    return f'COSMIC {version} ({organism}, {build})' if organism else f'COSMIC {version} ({build})'
 
 
 # Experimentally derived signatures.
@@ -28,34 +29,43 @@ EXPERIMENTAL_FILES = {
         for species in ('Human', 'Mouse')
         for kind in ('Filtered', 'Unfiltered')
     },
+    # COSMIC publishes only unfiltered sets for these organisms.
+    **{
+        f'experimental/COSMIC_Experimental_SBS-96_{file}_Unfiltered_v1.0.tsv':
+            f'COSMIC Experimental v1.0: {species} (unfiltered)'
+        for file, species in (('Rat', 'Rat'), ('Chicken', 'Chicken'), ('C_elegans', 'C. elegans'))
+    },
     'Kucab2019-sub_signature.txt': 'Kucab 2019: environmental mutagens (all profiles)',
     'paper/RePrint_Kucab2019_mutagens.txt': 'Kucab 2019: environmental mutagens (RePrint paper subset)',
     'paper/RePrint_Zou2021_repair_KO.txt': 'Zou 2021: DNA repair gene knockouts',
     'Zou2018-signatures.SBS-96.tsv': 'Zou 2018: DNA repair gene knockouts',
 }
 
-# COSMIC signatures for the mouse genome builds, newest first. COSMIC publishes
-# mm39 only for v3.6.
-MOUSE_FILES = ['COSMIC_v3.6_SBS_mm39.txt'] + [
+# COSMIC signatures for the mouse and rat genome builds, newest first. COSMIC
+# publishes mm39 and rn7 only for v3.6.
+NON_HUMAN_BUILDS = {'mm39': 'Mouse', 'mm10': 'Mouse', 'mm9': 'Mouse',
+                    'rn7': 'Rat', 'rn6': 'Rat'}
+NON_HUMAN_FILES = [
     f'COSMIC_{version}_SBS_{build}.txt'
-    for build in ('mm10', 'mm9')
+    for build in NON_HUMAN_BUILDS
     for version in ('v3.6', 'v3.5', 'v3.4', 'v3.3.1', 'v3.2', 'v3.1', 'v3', 'v2', 'v1')
+    if version == 'v3.6' or build not in ('mm39', 'rn7')
 ]
 
 CATEGORIES = [
     {'label': 'Human Cancer Signatures', 'value': 'human'},
     {'label': 'Experimental Signatures', 'value': 'experimental'},
-    {'label': 'Mouse Signatures', 'value': 'mouse'},
+    {'label': 'Non-human Signatures', 'value': 'non-human'},
 ]
 REFERENCE_OPTIONS = {
     'human': [{'label': _reference_label(f), 'value': f} for f in FILES],
     'experimental': [{'label': label, 'value': f} for f, label in EXPERIMENTAL_FILES.items()],
-    'mouse': [{'label': _reference_label(f), 'value': f} for f in MOUSE_FILES],
+    'non-human': [{'label': _reference_label(f), 'value': f} for f in NON_HUMAN_FILES],
 }
 REFERENCE_DEFAULTS = {
     'human': DEFAULT_SIGNATURES,
     'experimental': next(iter(EXPERIMENTAL_FILES)),
-    'mouse': 'COSMIC_v3.4_SBS_mm10.txt',
+    'non-human': 'COSMIC_v3.4_SBS_mm10.txt',
 }
 
 # Published datasets (one or more files merged on Type), offered as a fourth
@@ -80,7 +90,7 @@ def load_reference(value):
 # Signature names of every bundled file, keyed like the dropdown values.
 SIGNATURE_NAMES = {
     file: pd.read_csv(f'data/signatures/{file}', sep='\t', nrows=0).columns[1:].to_list()
-    for file in [*FILES, *EXPERIMENTAL_FILES, *MOUSE_FILES]
+    for file in [*FILES, *EXPERIMENTAL_FILES, *NON_HUMAN_FILES]
 }
 SIGNATURE_NAMES.update({
     option['value']: load_reference(option['value']).columns.to_list()

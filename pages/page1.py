@@ -78,7 +78,7 @@ page1_layout = html.Div([
                                                     html.H6("1. Workflow Steps", style={"fontWeight": "600", "marginBottom": "1rem"}),
                                                     html.Ol(
                                                         [
-                                                            html.Li("Choose Human Cancer, Experimental, Mouse Signatures or Published Datasets, then pick a release version or dataset.", style={"marginBottom": "0.75rem"}),
+                                                            html.Li("Choose Human Cancer, Experimental, Non-human Signatures or Published Datasets, then pick a release version or dataset.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Or upload your own query signatures using the drag-and-drop box — upload multiple files at once to merge them (aligned by mutation Type) before clustering.", style={"marginBottom": "0.75rem"}),
                                                             html.Li("Adjust advanced options (distance metric, clustering, epsilon), if needed.", style={"marginBottom": "0.75rem"}),
                                                             html.Li([
@@ -797,6 +797,10 @@ def update_output(init_load, reload_signal, n_clicks, hide_heatmap, selected_fil
 
     if not selected_signatures or not selected_file:
         return '', {}, {}, _EMPTY_GRAPH_STYLE, _EMPTY_GRAPH_STYLE
+
+    if len(selected_signatures) < 2:
+        return ('Clustering needs at least two signatures. A single one can be viewed on the RePrints charts page.',
+                {}, {}, _EMPTY_GRAPH_STYLE, _EMPTY_GRAPH_STYLE)
 
     # 'euclidean': the heatmap shows RMSE, but the dendrogram is built from
     # Euclidean distances between the rows of the RMSE matrix (RMSE profiles)
